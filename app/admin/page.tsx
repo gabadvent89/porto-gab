@@ -171,7 +171,7 @@ function ProfileEditor() {
       const fields: [string, string][] = Array.isArray(data.fields) ? data.fields : defaultProfile.fields;
       setP({
         name: data.name ?? "", tagline: data.tagline ?? "", bio: data.bio ?? "",
-        photo_url: data.photo_url ?? "", email: data.email ?? "", github: data.github ?? "", linkedin: data.linkedin ?? "", instagram: data.instagram ?? "",
+        photo_url: data.photo_url ?? "", music_url: data.music_url ?? "", email: data.email ?? "", github: data.github ?? "", linkedin: data.linkedin ?? "", instagram: data.instagram ?? "",
         tools: (data.tools ?? []).join(", "), fields: fields.map(([k, v]) => ({ k, v })),
       });
     });
@@ -184,7 +184,7 @@ function ProfileEditor() {
   const save = async () => {
     if (!supabase) return;
     const { error } = await supabase.from("profile").upsert({
-      id: 1, photo_url: p.photo_url || null, name: p.name.trim(), tagline: p.tagline.trim(), bio: p.bio.trim(),
+      id: 1, photo_url: p.photo_url || null, music_url: p.music_url || null, name: p.name.trim(), tagline: p.tagline.trim(), bio: p.bio.trim(),
       email: p.email.trim(), github: p.github.trim(), linkedin: p.linkedin.trim(), instagram: p.instagram.trim(),
       tools: String(p.tools).split(",").map((s) => s.trim()).filter(Boolean),
       fields: p.fields.filter((f: Row) => f.k.trim() || f.v.trim()).map((f: Row) => [f.k.trim(), f.v.trim()]),
@@ -222,6 +222,35 @@ function ProfileEditor() {
     refreshSite();
   };
 
+  const uploadMusic = async (file: File) => {
+    if (!supabase) return;
+    if (!file.type.startsWith("audio/")) return setMsg({ text: "File harus berupa audio (mp3, m4a, ogg).", err: true });
+    if (file.size > 15 * 1024 * 1024) return setMsg({ text: "Ukuran lagu maksimal 15 MB.", err: true });
+    setMsg({ text: "Mengunggah lagu…" });
+    try {
+      const ext = (file.name.split(".").pop() || "mp3").toLowerCase().replace(/[^a-z0-9]/g, "") || "mp3";
+      const path = `music/${Date.now()}.${ext}`;
+      const up = await supabase.storage.from("portfolio").upload(path, file, { contentType: file.type, cacheControl: "31536000" });
+      if (up.error) throw up.error;
+      const url = supabase.storage.from("portfolio").getPublicUrl(path).data.publicUrl;
+      const { error } = await supabase.from("profile").upsert({ id: 1, music_url: url });
+      if (error) throw error;
+      set("music_url", url);
+      setMsg({ text: "Lagu tersimpan ✓" });
+      refreshSite();
+    } catch (e: any) {
+      setMsg({ text: "Gagal mengunggah lagu (sudah menjalankan music.sql?): " + (e?.message ?? e), err: true });
+    }
+  };
+  const removeMusic = async () => {
+    if (!supabase) return;
+    const { error } = await supabase.from("profile").upsert({ id: 1, music_url: null });
+    if (error) return setMsg({ text: "Gagal menghapus: " + error.message, err: true });
+    set("music_url", "");
+    setMsg({ text: "Lagu dihapus; situs memakai melodi bawaan ✓" });
+    refreshSite();
+  };
+
   const simple: [string, string, boolean?][] = [["name", "Nama"], ["tagline", "Tagline (di bagian atas)", true], ["bio", "Bio (About me)", true],
     ["email", "Email"], ["github", "Link GitHub"], ["linkedin", "Link LinkedIn"], ["instagram", "Link Instagram"]];
   return (
@@ -236,6 +265,16 @@ function ProfileEditor() {
           {p.photo_url && <button type="button" className="btn red" onClick={removePhoto}>Hapus foto</button>}
         </div>
         <small>Foto otomatis dikecilkan. Foto persegi (1:1) paling pas. Di situs, tombol "Toggle dither" berpindah antara foto dan animasi.</small>
+      </div>
+      <div className="f">Lagu latar (diputar lewat tombol "Musik" di navbar)
+        {p.music_url && <audio controls src={p.music_url} style={{ display: "block", width: "100%", marginTop: 8 }} />}
+        <div className="row" style={{ marginTop: 8 }}>
+          <label className="btn pink">Pilih lagu…
+            <input type="file" accept="audio/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadMusic(f); e.target.value = ""; }} />
+          </label>
+          {p.music_url && <button type="button" className="btn red" onClick={removeMusic}>Hapus lagu</button>}
+        </div>
+        <small>Maksimal 15 MB (mp3/m4a/ogg). Pakai lagu yang kamu punya haknya. Tanpa lagu, situs memutar melodi 8-bit bawaan. Musik hanya mulai setelah pengunjung menekan tombol.</small>
       </div>
       {simple.map(([k, label, area]) => (
         <label className="f" key={k}>{label}

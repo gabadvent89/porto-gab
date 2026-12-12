@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Data, Profile } from "@/lib/data";
 import { supabase } from "@/lib/supabase";
+import { CursorFx, MusicButton } from "./Fx";
 
 /* Profil kini diedit lewat /admin (tabel profile di Supabase) */
 const COLORS = [["#ff7eb6", "#ffe066"], ["#9be7c4", "#8fb4ff"], ["#ffb48a", "#ff7eb6"], ["#c9b8ff", "#9be7c4"]];
@@ -90,9 +91,11 @@ export default function Portfolio({ projects, activities, certs, profile }: Data
 
   return (
     <>
+      <CursorFx />
       <nav><div>
         <b>{profile.name.toUpperCase().split(" ").join("//")}</b>
         <a href="#home">Home</a><a href="#about">About me</a><a href="#project">Project</a><a href="#contact">Contact</a>
+        <MusicButton src={profile.music_url || undefined} />
         <button className="btn" type="button" onClick={toggleTheme}>Tema</button>
         <AdminLink />
       </div></nav>
