@@ -1,10 +1,11 @@
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
+import { getProfile } from "@/lib/data";
 
-export const metadata: Metadata = {
-  title: "Nama Kamu — Fullstack Developer & UI/UX Designer",
-  description: "Portofolio Nama Kamu: Fullstack Developer dan UI/UX Designer.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const p = await getProfile();
+  return { title: `${p.name} — Fullstack Developer & UI/UX Designer`, description: `Portofolio ${p.name}: Fullstack Developer dan UI/UX Designer.` };
+}
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

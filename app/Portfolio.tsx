@@ -1,34 +1,23 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import type { Data } from "@/lib/data";
+import type { Data, Profile } from "@/lib/data";
+import { supabase } from "@/lib/supabase";
 
-/* ====== EDIT PROFIL DI SINI ====== */
-const PROFILE = {
-  name: "Nama Kamu",
-  tagline: "Mahasiswa [Jurusan] di [Kampus] — menjembatani Fullstack Development, Database & Sistem, dan UI/UX Design.",
-  bio: "Halo, saya [Nama]! Ceritakan singkat siapa Anda, apa yang Anda bangun, dan pencapaian terbaik Anda.",
-  fields: [
-    ["Bahasa", "Indonesia (native), English (proficient)"],
-    ["Pendidikan", "S1 [Jurusan], [Kampus] (IPK 3.xx / 4.00)"],
-    ["Aktivitas saat ini", "[Jabatan] · [Komunitas]"],
-    ["Tech stack", "PHP, TypeScript, SQL, Laravel, Next.js, React, Tailwind CSS"],
-    ["Skill utama", "Fullstack Web, Database 3NF, BPMN, UI/UX Prototyping"],
-  ],
-  tools: ["Figma", "PostgreSQL", "Supabase", "GitHub", "Vercel", "VS Code", "Canva"],
-  email: "email@kamu.com",
-  github: "https://github.com/username",
-  linkedin: "https://linkedin.com/in/username",
-  instagram: "https://instagram.com/username",
-};
+/* Profil kini diedit lewat /admin (tabel profile di Supabase) */
 const COLORS = [["#ff7eb6", "#ffe066"], ["#9be7c4", "#8fb4ff"], ["#ffb48a", "#ff7eb6"], ["#c9b8ff", "#9be7c4"]];
 const POSTERS = [["Poster 1", "#ffd1e8"], ["Poster 2", "#ffe066"], ["Poster 3", "#9be7c4"], ["Poster 4", "#c9b8ff"]];
-/* ====== AKHIR PROFIL ====== */
 
 const Win = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <div className="win"><div className="bar"><i /><i /><span>{title}</span></div><div className="pad">{children}</div></div>
 );
 
-function Hero() {
+function AdminLink() {
+  const [on, setOn] = useState(false);
+  useEffect(() => { supabase?.auth.getSession().then(({ data }) => setOn(!!data.session)); }, []);
+  return on ? <a className="btn pink" href="/admin">Admin</a> : null;
+}
+
+function Hero({ profile }: { profile: Profile }) {
   const art = useRef<HTMLPreElement>(null);
   const [on, setOn] = useState(true);
   useEffect(() => {
@@ -61,12 +50,12 @@ function Hero() {
     <section id="home" className="hero" style={{ paddingTop: 36 }}>
       <div>
         <span className="tag">Welcome to my portfolio</span>
-        <h1>{PROFILE.name}</h1>
-        <p>{PROFILE.tagline}</p>
+        <h1>{profile.name}</h1>
+        <p>{profile.tagline}</p>
         <div className="row">
           <a className="btn pink" href="#project">Lihat proyek</a>
           <a className="btn" href="#about">Tentang saya</a>
-          <a className="btn" href={PROFILE.github} rel="noopener">GitHub</a>
+          <a className="btn" href={profile.github} rel="noopener">GitHub</a>
         </div>
       </div>
       <div className="win" style={{ marginTop: 0 }}>
@@ -82,7 +71,7 @@ function Hero() {
   );
 }
 
-export default function Portfolio({ projects, activities, certs }: Data) {
+export default function Portfolio({ projects, activities, certs, profile }: Data) {
   const cats = Array.from(new Set(projects.map((p) => p.category)));
   const [cat, setCat] = useState("ALL");
   const shown = projects.map((p, i) => ({ p, i })).filter((o) => cat === "ALL" || o.p.category === cat);
@@ -99,22 +88,23 @@ export default function Portfolio({ projects, activities, certs }: Data) {
   return (
     <>
       <nav><div>
-        <b>NAMA//KAMU</b>
+        <b>{profile.name.toUpperCase().split(" ").join("//")}</b>
         <a href="#home">Home</a><a href="#about">About me</a><a href="#project">Project</a><a href="#contact">Contact</a>
         <button className="btn" type="button" onClick={toggleTheme}>Tema</button>
+        <AdminLink />
       </div></nav>
       <main>
-        <Hero />
+        <Hero profile={profile} />
         <section id="about">
           <h2>About me</h2><p className="sub">Siapa di balik layar.</p>
           <div className="grid2">
             <Win title="profile.exe">
-              <p>{PROFILE.bio}</p>
-              <dl>{PROFILE.fields.map(([k, v]) => (<div key={k}><dt>{k}</dt><dd>{v}</dd></div>))}</dl>
+              <p>{profile.bio}</p>
+              <dl>{profile.fields.map(([k, v]) => (<div key={k}><dt>{k}</dt><dd>{v}</dd></div>))}</dl>
             </Win>
             <Win title="software.dll">
               <p className="sub">Software & tools yang saya pakai</p>
-              <div className="chips">{PROFILE.tools.map((t) => <span className="chip" key={t}>{t}</span>)}</div>
+              <div className="chips">{profile.tools.map((t) => <span className="chip" key={t}>{t}</span>)}</div>
             </Win>
           </div>
           <Win title="all_activity.log">
@@ -176,14 +166,14 @@ export default function Portfolio({ projects, activities, certs }: Data) {
             <h2>Let’s connect.</h2>
             <p>Terbuka untuk magang, kolaborasi, dan lomba.</p>
             <div className="row">
-              <a className="btn pink" href={`mailto:${PROFILE.email}`}>{PROFILE.email}</a>
-              <a className="btn" href={PROFILE.linkedin} rel="noopener">LinkedIn</a>
-              <a className="btn" href={PROFILE.instagram} rel="noopener">Instagram</a>
-              <a className="btn" href={PROFILE.github} rel="noopener">GitHub</a>
+              <a className="btn pink" href={`mailto:${profile.email}`}>{profile.email}</a>
+              <a className="btn" href={profile.linkedin} rel="noopener">LinkedIn</a>
+              <a className="btn" href={profile.instagram} rel="noopener">Instagram</a>
+              <a className="btn" href={profile.github} rel="noopener">GitHub</a>
             </div>
           </Win>
         </section>
-        <footer>© 2026 {PROFILE.name}. Dibuat dengan kopi dan pixel.</footer>
+        <footer>© 2026 {profile.name}. Dibuat dengan kopi dan pixel.</footer>
       </main>
     </>
   );

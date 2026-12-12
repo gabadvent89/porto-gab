@@ -72,3 +72,21 @@ dl{margin:0}dt{color:var(--soft);margin-top:12px}dd{margin:0}
 footer{text-align:center;color:var(--soft);padding:30px 0 0}
 @media(max-width:760px){.hero,.grid2{grid-template-columns:1fr}.tl li{grid-template-columns:1fr;gap:4px}body{font-size:20px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ADMIN */
+.adm{padding-top:32px}
+.adm h1{font-size:clamp(16px,3vw,22px);margin-bottom:14px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.tabs .btn[aria-pressed="true"]{background:var(--pink)}
+label.f,p.f{display:block;margin-top:12px;color:var(--soft)}
+label.f small{display:block}
+.in{display:block;width:100%;font:inherit;color:var(--ink);background:var(--win);border:3px solid var(--ink);padding:4px 8px;margin-top:2px}
+textarea.in{min-height:96px;resize:vertical}
+.row.two{flex-wrap:nowrap;margin-top:8px}.row.two .in{margin-top:0}
+.msg{border:2px solid var(--ink);background:var(--mint);color:#1d1b3a;padding:4px 10px;margin:10px 0}
+.msg.err{background:var(--pink)}
+.item{border:3px solid var(--ink);background:var(--win);margin-top:12px;box-shadow:4px 4px 0 var(--shadow)}
+.item-h{display:flex;gap:8px;align-items:center;padding:8px 12px}
+.item-t{flex:1;text-align:left;font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+.btn.red{background:#ff6b6b;color:#1d1b3a}
+.btn:disabled{opacity:.4;cursor:not-allowed}
