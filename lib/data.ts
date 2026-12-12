@@ -4,7 +4,8 @@ export type Project = { name: string; category: string; role: string; year: stri
 export type Activity = { period: string; title: string; points: string[] };
 export type Cert = { name: string; issuer_date: string };
 export type Profile = { name: string; tagline: string; bio: string; fields: [string, string][]; tools: string[]; email: string; github: string; linkedin: string; instagram: string; photo_url: string; music_url: string; spotify_url: string };
-export type Data = { projects: Project[]; activities: Activity[]; certs: Cert[]; profile: Profile };
+export type Poster = { title: string; image_url: string };
+export type Data = { projects: Project[]; activities: Activity[]; certs: Cert[]; profile: Profile; posters: Poster[] };
 
 export const defaultProfile: Profile = {
   name: "Nama Kamu",
@@ -37,7 +38,7 @@ export async function getProfile(): Promise<Profile> {
   return p;
 }
 
-const fallback: Omit<Data, "profile"> = {
+const fallback: Omit<Data, "profile" | "posters"> = {
   projects: [
     { name: "Proyek Satu", category: "Fullstack", role: "Fullstack Developer", year: "2026", stack: "Next.js · Supabase", description: "Deskripsi proyek. Ganti lewat tabel projects di Supabase.", live_url: null, repo_url: null, highlight: "Hasil utama proyek" },
   ],
@@ -46,16 +47,19 @@ const fallback: Omit<Data, "profile"> = {
 };
 
 export async function getData(): Promise<Data> {
-  if (!supabase) return { ...fallback, profile: defaultProfile };
-  const [p, a, c, profile] = await Promise.all([
+  if (!supabase) return { ...fallback, profile: defaultProfile, posters: [] };
+  const [p, a, c, profile, po] = await Promise.all([
     supabase.from("projects").select("*").order("sort_order"),
     supabase.from("activities").select("*").order("sort_order"),
     supabase.from("certificates").select("*").order("sort_order"),
     getProfile(),
+    supabase.from("posters").select("*").order("sort_order"),
   ]);
-  if (p.error || a.error || c.error) return { ...fallback, profile };
+  const posters = po.error ? [] : ((po.data ?? []) as Poster[]).filter((x) => x.image_url);
+  if (p.error || a.error || c.error) return { ...fallback, profile, posters };
   return {
     profile,
+    posters,
     projects: p.data?.length ? (p.data as Project[]) : fallback.projects,
     activities: a.data?.length ? (a.data as Activity[]) : fallback.activities,
     certs: c.data?.length ? (c.data as Cert[]) : fallback.certs,

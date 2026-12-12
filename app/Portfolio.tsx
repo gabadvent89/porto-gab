@@ -21,8 +21,10 @@ function AdminLink() {
 
 function Hero({ profile }: { profile: Profile }) {
   const art = useRef<HTMLPreElement>(null);
-  const [on, setOn] = useState(!profile.photo_url);
-  const showPhoto = !!profile.photo_url && !on;
+  const [mode, setMode] = useState<"photo" | "on" | "off">(profile.photo_url ? "photo" : "on");
+  const on = mode === "on";
+  const showPhoto = mode === "photo" && !!profile.photo_url;
+  const nextMode = () => setMode(mode === "photo" ? "on" : mode === "on" ? "off" : profile.photo_url ? "photo" : "on");
   useEffect(() => {
     const W = 34, H = 14, chars = " .:;#@";
     const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
@@ -69,7 +71,7 @@ function Hero({ profile }: { profile: Profile }) {
             ? <Keychain src={profile.photo_url} name={profile.name} />
             : <pre id="art" ref={art} aria-hidden="true" />}
           <div className="row" style={{ justifyContent: "center" }}>
-            <button className="btn" type="button" aria-pressed={on} onClick={() => setOn(!on)}>{!profile.photo_url ? "Toggle dither" : showPhoto ? "Lihat dither" : "Lihat foto"}</button>
+            <button className="btn" type="button" onClick={nextMode}>{mode === "photo" ? "Dither: ON" : mode === "on" ? "Dither: OFF" : profile.photo_url ? "Lihat foto" : "Dither: ON"}</button>
           </div>
         </div>
       </div>
@@ -77,7 +79,7 @@ function Hero({ profile }: { profile: Profile }) {
   );
 }
 
-export default function Portfolio({ projects, activities, certs, profile }: Data) {
+export default function Portfolio({ projects, activities, certs, profile, posters }: Data) {
   const cats = Array.from(new Set(projects.map((p) => p.category)));
   const [cat, setCat] = useState("ALL");
   const shown = projects.map((p, i) => ({ p, i })).filter((o) => cat === "ALL" || o.p.category === cat);
@@ -166,7 +168,14 @@ export default function Portfolio({ projects, activities, certs, profile }: Data
           )}
           <h2 style={{ marginTop: 44 }}>Graphic design archive</h2><p className="sub">Arahkan kursor untuk mengipas kartu.</p>
           <div className="posters">
-            {POSTERS.map(([n, c]) => <div className="poster" key={n} style={{ ["--c" as string]: c }}>{n}</div>)}
+            {(posters.length
+              ? posters.map((p, i) => ({ k: i, name: p.title, img: p.image_url, c: POSTERS[i % POSTERS.length][1] }))
+              : POSTERS.map(([n, c], i) => ({ k: i, name: n, img: "", c }))
+            ).map((p) => (
+              <div className={p.img ? "poster has-img" : "poster"} key={p.k} style={{ ["--c" as string]: p.c }}>
+                {p.img ? <><img src={p.img} alt={p.name || "Poster"} loading="lazy" />{p.name && <b className="pt">{p.name}</b>}</> : p.name}
+              </div>
+            ))}
           </div>
         </section>
 

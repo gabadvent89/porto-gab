@@ -5,7 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { defaultProfile } from "@/lib/data";
 
 type Row = Record<string, any>;
-type Field = { key: string; label: string; kind?: "text" | "area" | "lines" | "url"; req?: boolean; hint?: string };
+type Field = { key: string; label: string; kind?: "text" | "area" | "lines" | "url" | "image"; req?: boolean; hint?: string };
 
 /* Minta halaman publik diperbarui sekarang juga (tanpa menunggu 60 detik) */
 async function refreshSite() {
@@ -46,7 +46,7 @@ function Collection({ table, fields, titleKey, noun }: { table: string; fields: 
     for (const f of fields) {
       const v = String(o[f.key] ?? "");
       r[f.key] = f.kind === "lines" ? v.split("\n").map((s) => s.trim()).filter(Boolean)
-        : f.kind === "url" ? v.trim() || null : v.trim();
+        : f.kind === "url" || f.kind === "image" ? v.trim() || null : v.trim();
     }
     return r;
   };
@@ -62,6 +62,22 @@ function Collection({ table, fields, titleKey, noun }: { table: string; fields: 
   }, [table]);
 
   const set = (i: number, key: string, v: string) => setRows((rs) => rs.map((r, k) => (k === i ? { ...r, [key]: v } : r)));
+
+  const uploadImage = async (i: number, key: string, file: File) => {
+    if (!supabase) return;
+    if (!file.type.startsWith("image/")) return setMsg({ text: "File harus berupa gambar.", err: true });
+    setMsg({ text: "Mengunggah gambar…" });
+    try {
+      const blob = await resizeToJpeg(file, 1200);
+      const path = `${table}/${Date.now()}.jpg`;
+      const up = await supabase.storage.from("portfolio").upload(path, blob, { contentType: "image/jpeg", cacheControl: "31536000" });
+      if (up.error) throw up.error;
+      set(i, key, supabase.storage.from("portfolio").getPublicUrl(path).data.publicUrl);
+      setMsg({ text: "Gambar terunggah. Klik Simpan untuk menerapkan ✓" });
+    } catch (e: any) {
+      setMsg({ text: "Gagal mengunggah (sudah menjalankan photo.sql?): " + (e?.message ?? e), err: true });
+    }
+  };
 
   const add = () => {
     const blank: Row = { id: null, sort_order: rows.length + 1 };
@@ -134,7 +150,17 @@ function Collection({ table, fields, titleKey, noun }: { table: string; fields: 
           </div>
           {open === i && (
             <div className="pad">
-              {fields.map((f) => (
+              {fields.map((f) => f.kind === "image" ? (
+                <div className="f" key={f.key}>{f.label}{f.req && " *"}
+                  {r[f.key] && <img className="photo-prev" src={r[f.key]} alt="" />}
+                  <div className="row" style={{ marginTop: 8 }}>
+                    <label className="btn pink">{r[f.key] ? "Ganti gambar…" : "Pilih gambar…"}
+                      <input type="file" accept="image/*" hidden onChange={(e) => { const file = e.target.files?.[0]; if (file) uploadImage(i, f.key, file); e.target.value = ""; }} />
+                    </label>
+                  </div>
+                  {f.hint && <small>{f.hint}</small>}
+                </div>
+              ) : (
                 <label className="f" key={f.key}>
                   {f.label}{f.req && " *"}
                   {f.kind === "area" || f.kind === "lines" ? (
@@ -317,7 +343,12 @@ const ACTIVITY_FIELDS: Field[] = [
 ];
 const CERT_FIELDS: Field[] = [{ key: "name", label: "Nama sertifikat", req: true }, { key: "issuer_date", label: "Penerbit · tahun" }];
 
-const TABS = ["Profil", "Proyek", "Kegiatan", "Sertifikat"];
+const POSTER_FIELDS: Field[] = [
+  { key: "title", label: "Judul poster (opsional)" },
+  { key: "image_url", label: "Gambar poster", kind: "image", req: true, hint: "Poster potret paling pas. Otomatis dikecilkan; setelah memilih gambar klik Simpan." },
+];
+
+const TABS = ["Profil", "Proyek", "Kegiatan", "Sertifikat", "Poster"];
 
 export default function Admin() {
   const [session, setSession] = useState<Session | null>(null);
@@ -383,6 +414,7 @@ export default function Admin() {
                 {tab === "Proyek" && <Collection key="p" table="projects" fields={PROJECT_FIELDS} titleKey="name" noun="proyek" />}
                 {tab === "Kegiatan" && <Collection key="a" table="activities" fields={ACTIVITY_FIELDS} titleKey="title" noun="kegiatan" />}
                 {tab === "Sertifikat" && <Collection key="c" table="certificates" fields={CERT_FIELDS} titleKey="name" noun="sertifikat" />}
+                {tab === "Poster" && <Collection key="o" table="posters" fields={POSTER_FIELDS} titleKey="title" noun="poster" />}
               </>
             )}
         </div>
