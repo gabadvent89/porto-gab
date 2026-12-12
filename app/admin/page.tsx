@@ -171,7 +171,7 @@ function ProfileEditor() {
       const fields: [string, string][] = Array.isArray(data.fields) ? data.fields : defaultProfile.fields;
       setP({
         name: data.name ?? "", tagline: data.tagline ?? "", bio: data.bio ?? "",
-        photo_url: data.photo_url ?? "", music_url: data.music_url ?? "", email: data.email ?? "", github: data.github ?? "", linkedin: data.linkedin ?? "", instagram: data.instagram ?? "",
+        photo_url: data.photo_url ?? "", music_url: data.music_url ?? "", spotify_url: data.spotify_url ?? "", email: data.email ?? "", github: data.github ?? "", linkedin: data.linkedin ?? "", instagram: data.instagram ?? "",
         tools: (data.tools ?? []).join(", "), fields: fields.map(([k, v]) => ({ k, v })),
       });
     });
@@ -183,8 +183,9 @@ function ProfileEditor() {
 
   const save = async () => {
     if (!supabase) return;
+    if (p.spotify_url && !/^https?:\/\//i.test(String(p.spotify_url).trim())) return setMsg({ text: "Link Spotify harus diawali https://", err: true });
     const { error } = await supabase.from("profile").upsert({
-      id: 1, photo_url: p.photo_url || null, music_url: p.music_url || null, name: p.name.trim(), tagline: p.tagline.trim(), bio: p.bio.trim(),
+      id: 1, photo_url: p.photo_url || null, music_url: p.music_url || null, spotify_url: String(p.spotify_url ?? "").trim() || null, name: p.name.trim(), tagline: p.tagline.trim(), bio: p.bio.trim(),
       email: p.email.trim(), github: p.github.trim(), linkedin: p.linkedin.trim(), instagram: p.instagram.trim(),
       tools: String(p.tools).split(",").map((s) => s.trim()).filter(Boolean),
       fields: p.fields.filter((f: Row) => f.k.trim() || f.v.trim()).map((f: Row) => [f.k.trim(), f.v.trim()]),
@@ -252,7 +253,7 @@ function ProfileEditor() {
   };
 
   const simple: [string, string, boolean?][] = [["name", "Nama"], ["tagline", "Tagline (di bagian atas)", true], ["bio", "Bio (About me)", true],
-    ["email", "Email"], ["github", "Link GitHub"], ["linkedin", "Link LinkedIn"], ["instagram", "Link Instagram"]];
+    ["email", "Email"], ["github", "Link GitHub"], ["linkedin", "Link LinkedIn"], ["instagram", "Link Instagram"], ["spotify_url", "Link Spotify (profil / playlist / lagu)"]];
   return (
     <div>
       <Msg m={msg} />
@@ -264,7 +265,7 @@ function ProfileEditor() {
           </label>
           {p.photo_url && <button type="button" className="btn red" onClick={removePhoto}>Hapus foto</button>}
         </div>
-        <small>Foto otomatis dikecilkan. Foto persegi (1:1) paling pas. Di situs, tombol "Toggle dither" berpindah antara foto dan animasi.</small>
+        <small>Foto otomatis dikecilkan. Foto potret (3:4) paling pas. Di situs, foto tampil sebagai gantungan kunci yang berayun; tombol "Lihat dither" berpindah ke animasi pixel.</small>
       </div>
       <div className="f">Lagu latar (diputar lewat tombol "Musik" di navbar)
         {p.music_url && <audio controls src={p.music_url} style={{ display: "block", width: "100%", marginTop: 8 }} />}

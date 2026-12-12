@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Data, Profile } from "@/lib/data";
 import { supabase } from "@/lib/supabase";
-import { CursorFx, MusicButton } from "./Fx";
+import { CursorFx, Keychain, MusicButton } from "./Fx";
 import Bg3D from "./Bg3D";
 
 /* Profil kini diedit lewat /admin (tabel profile di Supabase) */
@@ -59,16 +59,17 @@ function Hero({ profile }: { profile: Profile }) {
           <a className="btn pink" href="#project">Lihat proyek</a>
           <a className="btn" href="#about">Tentang saya</a>
           <a className="btn" href={profile.github} rel="noopener">GitHub</a>
+          {profile.spotify_url && <a className="btn" href={profile.spotify_url} target="_blank" rel="noopener noreferrer">♫ Spotify</a>}
         </div>
       </div>
       <div className="win" style={{ marginTop: 0 }}>
-        <div className="bar"><i /><i /><span>Dither: {on ? "ON" : "OFF"}</span></div>
+        <div className="bar"><i /><i /><span>{showPhoto ? "photo.jpg" : `Dither: ${on ? "ON" : "OFF"}`}</span></div>
         <div className="pad">
           {showPhoto
-            ? <img className="photo" src={profile.photo_url} alt={`Foto ${profile.name}`} />
+            ? <Keychain src={profile.photo_url} name={profile.name} />
             : <pre id="art" ref={art} aria-hidden="true" />}
           <div className="row" style={{ justifyContent: "center" }}>
-            <button className="btn" type="button" aria-pressed={on} onClick={() => setOn(!on)}>Toggle dither</button>
+            <button className="btn" type="button" aria-pressed={on} onClick={() => setOn(!on)}>{!profile.photo_url ? "Toggle dither" : showPhoto ? "Lihat dither" : "Lihat foto"}</button>
           </div>
         </div>
       </div>
@@ -178,6 +179,7 @@ export default function Portfolio({ projects, activities, certs, profile }: Data
               <a className="btn" href={profile.linkedin} rel="noopener">LinkedIn</a>
               <a className="btn" href={profile.instagram} rel="noopener">Instagram</a>
               <a className="btn" href={profile.github} rel="noopener">GitHub</a>
+          {profile.spotify_url && <a className="btn" href={profile.spotify_url} target="_blank" rel="noopener noreferrer">♫ Spotify</a>}
             </div>
           </Win>
         </section>

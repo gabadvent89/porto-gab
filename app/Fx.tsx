@@ -168,3 +168,30 @@ export function MusicButton({ src }: { src?: string }) {
   };
   return <button className="btn" type="button" aria-pressed={on} onClick={toggle}>♪ Musik: {on ? "ON" : "OFF"}</button>;
 }
+
+/* ===== Foto profil gaya gantungan kunci: berayun, ikut kursor, goyang saat diklik ===== */
+export function Keychain({ src, name }: { src: string; name: string }) {
+  const [tilt, setTilt] = useState(0);
+  const [kick, setKick] = useState(false);
+  const first = name.trim().split(" ")[0] || name;
+  return (
+    <div
+      className="kc"
+      onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setTilt(((e.clientX - r.left) / r.width - 0.5) * 16); }}
+      onPointerLeave={() => setTilt(0)}
+      onClick={() => { setKick(true); setTimeout(() => setKick(false), 1400); }}
+    >
+      <div className="kc-ring" />
+      <div className={kick ? "kc-sway kick" : "kc-sway"}>
+        <div className="kc-tilt" style={{ transform: `rotate(${tilt}deg)` }}>
+          <div className="kc-chain"><i /><i /><i /></div>
+          <div className="kc-card">
+            <div className="kc-hole" />
+            <img className="photo" src={src} alt={`Foto ${name}`} />
+            <span className="kc-tag">{first}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

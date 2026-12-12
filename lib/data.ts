@@ -3,7 +3,7 @@ import { supabase } from "./supabase";
 export type Project = { name: string; category: string; role: string; year: string; stack: string; description: string; live_url: string | null; repo_url: string | null; highlight: string };
 export type Activity = { period: string; title: string; points: string[] };
 export type Cert = { name: string; issuer_date: string };
-export type Profile = { name: string; tagline: string; bio: string; fields: [string, string][]; tools: string[]; email: string; github: string; linkedin: string; instagram: string; photo_url: string; music_url: string };
+export type Profile = { name: string; tagline: string; bio: string; fields: [string, string][]; tools: string[]; email: string; github: string; linkedin: string; instagram: string; photo_url: string; music_url: string; spotify_url: string };
 export type Data = { projects: Project[]; activities: Activity[]; certs: Cert[]; profile: Profile };
 
 export const defaultProfile: Profile = {
@@ -24,6 +24,7 @@ export const defaultProfile: Profile = {
   instagram: "https://instagram.com/username",
   photo_url: "",
   music_url: "",
+  spotify_url: "",
 };
 
 export async function getProfile(): Promise<Profile> {
