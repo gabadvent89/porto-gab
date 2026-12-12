@@ -90,3 +90,6 @@ textarea.in{min-height:96px;resize:vertical}
 .item-t{flex:1;text-align:left;font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
 .btn.red{background:#ff6b6b;color:#1d1b3a}
 .btn:disabled{opacity:.4;cursor:not-allowed}
+.photo{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;border:3px solid var(--ink)}
+.photo-prev{display:block;max-width:200px;width:100%;aspect-ratio:1/1;object-fit:cover;border:3px solid var(--ink);margin-top:8px}
+div.f{margin-top:12px;color:var(--soft)}div.f small{display:block;margin-top:6px}

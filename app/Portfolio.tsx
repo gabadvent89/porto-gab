@@ -19,7 +19,8 @@ function AdminLink() {
 
 function Hero({ profile }: { profile: Profile }) {
   const art = useRef<HTMLPreElement>(null);
-  const [on, setOn] = useState(true);
+  const [on, setOn] = useState(!profile.photo_url);
+  const showPhoto = !!profile.photo_url && !on;
   useEffect(() => {
     const W = 34, H = 14, chars = " .:;#@";
     const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
@@ -61,7 +62,9 @@ function Hero({ profile }: { profile: Profile }) {
       <div className="win" style={{ marginTop: 0 }}>
         <div className="bar"><i /><i /><span>Dither: {on ? "ON" : "OFF"}</span></div>
         <div className="pad">
-          <pre id="art" ref={art} aria-hidden="true" />
+          {showPhoto
+            ? <img className="photo" src={profile.photo_url} alt={`Foto ${profile.name}`} />
+            : <pre id="art" ref={art} aria-hidden="true" />}
           <div className="row" style={{ justifyContent: "center" }}>
             <button className="btn" type="button" aria-pressed={on} onClick={() => setOn(!on)}>Toggle dither</button>
           </div>

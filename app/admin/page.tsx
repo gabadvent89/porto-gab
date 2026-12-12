@@ -15,6 +15,16 @@ async function refreshSite() {
   fetch("/api/revalidate", { method: "POST", headers: { Authorization: `Bearer ${data.session.access_token}` } }).catch(() => {});
 }
 
+async function resizeToJpeg(file: File, max = 1000): Promise<Blob> {
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(bmp.width * k);
+  c.height = Math.round(bmp.height * k);
+  c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
+  return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("Gambar tidak bisa diproses"))), "image/jpeg", 0.86));
+}
+
 function Msg({ m }: { m: { text: string; err?: boolean } | null }) {
   return m ? <div className={m.err ? "msg err" : "msg"} role="status">{m.text}</div> : null;
 }
@@ -161,7 +171,7 @@ function ProfileEditor() {
       const fields: [string, string][] = Array.isArray(data.fields) ? data.fields : defaultProfile.fields;
       setP({
         name: data.name ?? "", tagline: data.tagline ?? "", bio: data.bio ?? "",
-        email: data.email ?? "", github: data.github ?? "", linkedin: data.linkedin ?? "", instagram: data.instagram ?? "",
+        photo_url: data.photo_url ?? "", email: data.email ?? "", github: data.github ?? "", linkedin: data.linkedin ?? "", instagram: data.instagram ?? "",
         tools: (data.tools ?? []).join(", "), fields: fields.map(([k, v]) => ({ k, v })),
       });
     });
@@ -174,7 +184,7 @@ function ProfileEditor() {
   const save = async () => {
     if (!supabase) return;
     const { error } = await supabase.from("profile").upsert({
-      id: 1, name: p.name.trim(), tagline: p.tagline.trim(), bio: p.bio.trim(),
+      id: 1, photo_url: p.photo_url || null, name: p.name.trim(), tagline: p.tagline.trim(), bio: p.bio.trim(),
       email: p.email.trim(), github: p.github.trim(), linkedin: p.linkedin.trim(), instagram: p.instagram.trim(),
       tools: String(p.tools).split(",").map((s) => s.trim()).filter(Boolean),
       fields: p.fields.filter((f: Row) => f.k.trim() || f.v.trim()).map((f: Row) => [f.k.trim(), f.v.trim()]),
@@ -184,11 +194,49 @@ function ProfileEditor() {
     refreshSite();
   };
 
+  const upload = async (file: File) => {
+    if (!supabase) return;
+    if (!file.type.startsWith("image/")) return setMsg({ text: "File harus berupa gambar.", err: true });
+    setMsg({ text: "Mengunggah…" });
+    try {
+      const blob = await resizeToJpeg(file);
+      const path = `profile/${Date.now()}.jpg`;
+      const up = await supabase.storage.from("portfolio").upload(path, blob, { contentType: "image/jpeg", cacheControl: "31536000" });
+      if (up.error) throw up.error;
+      const url = supabase.storage.from("portfolio").getPublicUrl(path).data.publicUrl;
+      const { error } = await supabase.from("profile").upsert({ id: 1, photo_url: url });
+      if (error) throw error;
+      set("photo_url", url);
+      setMsg({ text: "Foto tersimpan ✓" });
+      refreshSite();
+    } catch (e: any) {
+      setMsg({ text: "Gagal mengunggah (sudah menjalankan photo.sql?): " + (e?.message ?? e), err: true });
+    }
+  };
+  const removePhoto = async () => {
+    if (!supabase) return;
+    const { error } = await supabase.from("profile").upsert({ id: 1, photo_url: null });
+    if (error) return setMsg({ text: "Gagal menghapus: " + error.message, err: true });
+    set("photo_url", "");
+    setMsg({ text: "Foto dihapus ✓" });
+    refreshSite();
+  };
+
   const simple: [string, string, boolean?][] = [["name", "Nama"], ["tagline", "Tagline (di bagian atas)", true], ["bio", "Bio (About me)", true],
     ["email", "Email"], ["github", "Link GitHub"], ["linkedin", "Link LinkedIn"], ["instagram", "Link Instagram"]];
   return (
     <div>
       <Msg m={msg} />
+      <div className="f">Foto profil (tampil di bagian atas situs)
+        {p.photo_url && <img className="photo-prev" src={p.photo_url} alt="Foto profil saat ini" />}
+        <div className="row" style={{ marginTop: 8 }}>
+          <label className="btn pink">Pilih foto…
+            <input type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ""; }} />
+          </label>
+          {p.photo_url && <button type="button" className="btn red" onClick={removePhoto}>Hapus foto</button>}
+        </div>
+        <small>Foto otomatis dikecilkan. Foto persegi (1:1) paling pas. Di situs, tombol "Toggle dither" berpindah antara foto dan animasi.</small>
+      </div>
       {simple.map(([k, label, area]) => (
         <label className="f" key={k}>{label}
           {area ? <textarea className="in" value={p[k]} onChange={(e) => set(k, e.target.value)} />
