@@ -93,3 +93,13 @@ textarea.in{min-height:96px;resize:vertical}
 .photo{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;border:3px solid var(--ink)}
 .photo-prev{display:block;max-width:200px;width:100%;aspect-ratio:1/1;object-fit:cover;border:3px solid var(--ink);margin-top:8px}
 div.f{margin-top:12px;color:var(--soft)}div.f small{display:block;margin-top:6px}
+
+/* 3D background + custom cursor */
+.bg3d{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;display:block}
+.fx-dot,.fx-ring{position:fixed;left:0;top:0;pointer-events:none;z-index:70;display:none}
+.fx-cursor .fx-dot,.fx-cursor .fx-ring{display:block}
+.fx-cursor,.fx-cursor *{cursor:none!important}
+.fx-dot{width:12px;height:12px;margin:-6px 0 0 -6px;background:var(--pink);border:2px solid var(--ink);box-shadow:2px 2px 0 var(--shadow)}
+.fx-ring{width:36px;height:36px;margin:-18px 0 0 -18px;border:3px solid var(--ink);box-shadow:3px 3px 0 var(--pink)}
+/* keterbacaan teks di atas latar 3D */
+.hero h1,.hero p,main>section>h2,main>section>.sub,footer{text-shadow:2px 0 var(--bg),-2px 0 var(--bg),0 2px var(--bg),0 -2px var(--bg),2px 2px var(--bg),-2px -2px var(--bg),2px -2px var(--bg),-2px 2px var(--bg)}
